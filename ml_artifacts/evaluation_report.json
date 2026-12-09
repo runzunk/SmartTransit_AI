@@ -1,0 +1,155 @@
+{
+  "generated_at": "2026-12-09T07:10:21.645216+00:00",
+  "dataset_summary": {
+    "total_records": 1260,
+    "train_records": 882,
+    "validation_records": 189,
+    "test_records": 189,
+    "split_strategy": "Chronological time-ordered split (70% / 15% / 15%)",
+    "train_window": "2026-11-25 07:00:53.622030 -> 2026-12-05 01:56:53.622030",
+    "test_window": "2026-12-07 04:36:53.622030 -> 2026-12-09 06:44:53.622030"
+  },
+  "comparison": [
+    {
+      "method": "Scheduled Timetable (Baseline 1)",
+      "kind": "baseline",
+      "val_mae_sec": 304.15,
+      "mae_sec": 353.43,
+      "rmse_sec": 492.67,
+      "mape_pct": 27.0
+    },
+    {
+      "method": "Historical Average (Baseline 2)",
+      "kind": "baseline",
+      "val_mae_sec": 291.59,
+      "mae_sec": 332.39,
+      "rmse_sec": 464.69,
+      "mape_pct": 26.1
+    },
+    {
+      "method": "Last-Observed-Delay (Baseline 3)",
+      "kind": "baseline",
+      "val_mae_sec": 213.57,
+      "mae_sec": 229.94,
+      "rmse_sec": 354.49,
+      "mape_pct": 17.35
+    },
+    {
+      "method": "LinearRegression",
+      "kind": "ml_model",
+      "val_mae_sec": 126.04,
+      "mae_sec": 120.68,
+      "rmse_sec": 160.53,
+      "mape_pct": 12.71
+    },
+    {
+      "method": "RandomForest",
+      "kind": "ml_model",
+      "val_mae_sec": 37.45,
+      "mae_sec": 34.77,
+      "rmse_sec": 50.13,
+      "mape_pct": 3.27
+    },
+    {
+      "method": "GradientBoosting",
+      "kind": "ml_model",
+      "val_mae_sec": 33.02,
+      "mae_sec": 31.69,
+      "rmse_sec": 43.57,
+      "mape_pct": 2.93
+    }
+  ],
+  "stress_tests": {
+    "clean_test": {
+      "mae_sec": 31.69,
+      "rmse_sec": 43.57,
+      "mape_pct": 2.93
+    },
+    "missing_data_25pct": {
+      "mae_sec": 73.63,
+      "rmse_sec": 129.75,
+      "mape_pct": 7.03
+    },
+    "delayed_feed_noisy": {
+      "mae_sec": 182.34,
+      "rmse_sec": 280.18,
+      "mape_pct": 15.07
+    }
+  },
+  "per_route_metrics": [
+    {
+      "route_id": 1,
+      "route_label": "R101: Belhe -> Pune Shivajinagar",
+      "test_samples": 47,
+      "mae_sec": 40.55,
+      "rmse_sec": 56.17,
+      "mape_pct": 2.93
+    },
+    {
+      "route_id": 2,
+      "route_label": "R204: Swargate -> Hinjewadi Phase II",
+      "test_samples": 47,
+      "mae_sec": 24.15,
+      "rmse_sec": 30.47,
+      "mape_pct": 2.57
+    },
+    {
+      "route_id": 3,
+      "route_label": "R305: Pune Station -> Nigdi Pradhikaran",
+      "test_samples": 47,
+      "mae_sec": 29.63,
+      "rmse_sec": 41.57,
+      "mape_pct": 2.68
+    },
+    {
+      "route_id": 4,
+      "route_label": "R408: Katraj -> Kothrud Depot",
+      "test_samples": 48,
+      "mae_sec": 32.4,
+      "rmse_sec": 42.25,
+      "mape_pct": 3.51
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "avg_speed_kmh",
+      "importance": 0.528
+    },
+    {
+      "feature": "remaining_distance_km",
+      "importance": 0.2192
+    },
+    {
+      "feature": "historical_travel_sec",
+      "importance": 0.2144
+    },
+    {
+      "feature": "traffic_level",
+      "importance": 0.0267
+    },
+    {
+      "feature": "recent_delay_sec",
+      "importance": 0.0099
+    },
+    {
+      "feature": "hour_of_day",
+      "importance": 0.001
+    },
+    {
+      "feature": "weather_code",
+      "importance": 0.0007
+    },
+    {
+      "feature": "stop_id",
+      "importance": 0.0001
+    },
+    {
+      "feature": "route_id",
+      "importance": 0.0
+    },
+    {
+      "feature": "is_weekend",
+      "importance": 0.0
+    }
+  ]
+}

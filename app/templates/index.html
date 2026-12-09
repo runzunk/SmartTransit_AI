@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartTransit AI — Intelligent Public Bus Platform</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ST-AI</span>
+      <span>SmartTransit AI</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link active" href="/">Overview</a>
+      <a class="nav-link" href="/passenger">Passenger Mobile App</a>
+      <a class="nav-link" href="/operator">Operator Web Portal</a>
+      <a class="nav-link" href="/admin">Admin Dashboard</a>
+      <a class="nav-link" href="/docs" target="_blank">FastAPI Docs</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card" style="background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; margin-bottom: 1.25rem;">
+      <div style="display:flex; justify-content:space-between; gap:1.5rem; flex-wrap:wrap; align-items:center;">
+        <div style="max-width:720px;">
+          <span class="badge badge-info" style="background:rgba(255,255,255,0.16); color:#e0e7ff; margin-bottom:0.5rem;">
+            Full-Stack Intelligent Public Bus Transportation Demo
+          </span>
+          <h1 style="margin:0.25rem 0 0.5rem; font-size:1.85rem;">
+            SmartTransit AI: Arrival-Time &amp; Delay Prediction Platform
+          </h1>
+          <p style="margin:0; color:#cbd5e1; font-size:0.95rem;">
+            Working prototype implementing the 4-layer architecture from the manuscript: Passenger Mobile App,
+            Transport Operator Web Portal, Admin Web Dashboard, FastAPI + SQLAlchemy backend, GTFS/GTFS-Realtime
+            validation, and chronological ML baseline evaluation.
+          </p>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); color:#fff; min-width:250px;">
+          <div class="kpi-label" style="color:#93c5fd;">Live System Pulse</div>
+          <div id="pulse-summary" style="margin-top:0.5rem; font-size:0.9rem;">Loading telemetry...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid-3" style="margin-bottom: 1.25rem;">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. Passenger Mobile App</h2>
+          <span class="badge badge-success">Public / JWT</span>
+        </div>
+        <p class="muted">
+          Mobile-first interface with bus search, live GTFS-RT vehicle map, segment-based AI ETA predictions with
+          confidence intervals, schedule fallback indicator, and delay alerts.
+        </p>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+          <a class="btn btn-primary" href="/passenger">Open Passenger App</a>
+          <button class="btn btn-outline" onclick="quickLaunch('passenger1', 'pass1234', '/passenger')">Demo Login &amp; Open</button>
+        </div>
+        <div class="muted" style="margin-top:0.55rem;">Demo: <span class="mono">passenger1 / pass1234</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">2. Transport Operator Portal</h2>
+          <span class="badge badge-info">Role: Operator</span>
+        </div>
+        <p class="muted">
+          Manage fleet buses, routes, stops, and schedules; inspect live arrival/delay estimates; simulate traffic,
+          weather, and GPS faults; and export CSV operational reports.
+        </p>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+          <a class="btn btn-primary" href="/operator">Open Operator Portal</a>
+          <button class="btn btn-outline" onclick="quickLaunch('operator1', 'oper1234', '/operator')">Demo Login &amp; Open</button>
+        </div>
+        <div class="muted" style="margin-top:0.55rem;">Demo: <span class="mono">operator1 / oper1234</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">3. Admin Web Dashboard</h2>
+          <span class="badge badge-warning">Role: Admin</span>
+        </div>
+        <p class="muted">
+          Centralized user &amp; RBAC management, GTFS-RT 6-point data validation monitor, chronological AI vs.
+          baseline evaluation (MAE, RMSE, MAPE + stress tests), and threshold tuning.
+        </p>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+          <a class="btn btn-primary" href="/admin">Open Admin Dashboard</a>
+          <button class="btn btn-outline" onclick="quickLaunch('admin1', 'admin1234', '/admin')">Demo Login &amp; Open</button>
+        </div>
+        <div class="muted" style="margin-top:0.55rem;">Demo: <span class="mono">admin1 / admin1234</span></div>
+      </div>
+    </section>
+
+    <section class="grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live Regional Transit Map (GTFS-Realtime)</h2>
+          <span class="badge badge-info" id="map-refresh-badge">Auto-updating</span>
+        </div>
+        <svg id="home-map" class="transit-map-svg"></svg>
+        <div class="muted" style="margin-top:0.5rem;">
+          Green = On Time &nbsp;|&nbsp; Red = Delayed &nbsp;|&nbsp; Gray = GPS Fault / Fallback
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">4-Layer Architecture &amp; AI Benchmark</h2>
+          <span class="badge badge-neutral">Sec. 5 &amp; 9</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Layer / Method</th>
+                <th>Details / Test MAE</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="arch-eval-body">
+              <tr><td colspan="3" class="muted">Loading evaluation benchmark...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/common.js"></script>
+  <script>
+    async function quickLaunch(username, password, targetPath) {
+      try {
+        await demoLogin(username, password);
+        window.location.href = targetPath;
+      } catch (err) {
+        alert("Login failed: " + err.message);
+      }
+    }
+
+    async function refreshOverview() {
+      try {
+        const [routes, buses, evalData, gtfsVal] = await Promise.all([
+          apiFetch("/api/routes"),
+          apiFetch("/api/buses"),
+          apiFetch("/api/evaluation/metrics"),
+          apiFetch("/api/gtfs/validate"),
+        ]);
+
+        renderTransitSvgMap(document.getElementById("home-map"), routes, buses);
+        const delayedCount = buses.filter((b) => b.status === "delayed").length;
+        document.getElementById("pulse-summary").innerHTML = `
+          <div><strong>${buses.length}</strong> Active Buses (${delayedCount} delayed)</div>
+          <div><strong>${routes.length}</strong> Routes &bull; <strong>${gtfsVal.valid_vehicles}/${gtfsVal.total_vehicles}</strong> GTFS-RT Valid</div>
+          <div>Chronological Test Records: <strong>${evalData.dataset_summary.test_records}</strong></div>
+        `;
+
+        const rowsHtml = evalData.comparison.map((m) => `
+          <tr>
+            <td><strong>${m.method}</strong></td>
+            <td>MAE: <span class="mono">${m.mae_sec}s</span> &bull; RMSE: <span class="mono">${m.rmse_sec}s</span> &bull; MAPE: <span class="mono">${m.mape_pct}%</span></td>
+            <td><span class="badge ${m.kind === "ml_model" ? "badge-success" : "badge-neutral"}">${m.kind === "ml_model" ? "ML Model" : "Baseline"}</span></td>
+          </tr>
+        `).join("");
+        document.getElementById("arch-eval-body").innerHTML = rowsHtml;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    refreshOverview();
+    setInterval(refreshOverview, 6000);
+  </script>
+</body>
+</html>

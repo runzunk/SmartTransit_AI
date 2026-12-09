@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passenger Mobile App — SmartTransit AI</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ST-AI</span>
+      <span>Passenger Mobile Application</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Overview</a>
+      <a class="nav-link active" href="/passenger">Passenger App</a>
+      <a class="nav-link" href="/operator">Operator Portal</a>
+      <a class="nav-link" href="/admin">Admin Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
+      <div id="passenger-auth-status" class="muted">Not signed in (Public transit info visible; sign in for personalized passenger session)</div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" id="toggle-frame-btn">Toggle Expanded View</button>
+        <button class="btn btn-primary btn-sm" id="demo-passenger-btn">Demo Login (passenger1)</button>
+        <button class="btn btn-outline btn-sm" id="open-auth-btn">Login / Register</button>
+        <button class="btn btn-outline btn-sm" id="logout-btn" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+
+    <div id="auth-panel" class="card" style="display:none; margin-bottom:1rem;">
+      <div class="grid grid-2">
+        <form id="login-form">
+          <h3 style="margin-top:0;">Passenger Sign In</h3>
+          <div class="form-row">
+            <div><label>Username</label><input type="text" id="login-user" value="passenger1" required /></div>
+            <div><label>Password</label><input type="password" id="login-pass" value="pass1234" required /></div>
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit">Sign In</button>
+        </form>
+
+        <form id="register-form">
+          <h3 style="margin-top:0;">New Passenger Registration</h3>
+          <div class="form-row">
+            <div><label>Full Name</label><input type="text" id="reg-name" placeholder="Rohan Kulkarni" required /></div>
+            <div><label>Username</label><input type="text" id="reg-user" placeholder="rohan_k" required /></div>
+          </div>
+          <div class="form-row">
+            <div><label>Email</label><input type="email" id="reg-email" placeholder="rohan@example.com" required /></div>
+            <div><label>Password</label><input type="password" id="reg-pass" minlength="6" required /></div>
+          </div>
+          <button class="btn btn-success btn-sm" type="submit">Register &amp; Sign In</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="mobile-frame-wrap">
+      <div id="mobile-shell" class="mobile-shell">
+        <div class="mobile-header">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:0.75rem; opacity:0.8;">SMARTTRANSIT AI MOBILE</div>
+              <div style="font-size:1.15rem; font-weight:800;">Live Bus ETA &amp; Tracking</div>
+            </div>
+            <span class="badge badge-success" id="live-pill">LIVE</span>
+          </div>
+        </div>
+
+        <div class="mobile-body">
+          <!-- Tab: ETA & Search -->
+          <section id="ptab-eta" class="tab-panel active">
+            <div class="form-row" style="margin-bottom:0.75rem;">
+              <div>
+                <label>Search Bus, Route, or Stop</label>
+                <input type="text" id="search-input" placeholder="e.g. Belhe, R101, Hinjewadi, ST-101A" />
+              </div>
+              <div>
+                <label>Filter Route</label>
+                <select id="route-filter">
+                  <option value="">All Routes</option>
+                </select>
+              </div>
+              <div>
+                <label>Destination Stop (Optional)</label>
+                <select id="stop-filter">
+                  <option value="">Next Upcoming Stop</option>
+                </select>
+              </div>
+            </div>
+            <div id="eta-cards-list" class="grid" style="gap:0.75rem;">
+              <div class="card muted">Loading live predictions...</div>
+            </div>
+          </section>
+
+          <!-- Tab: Map & Route Stops -->
+          <section id="ptab-map" class="tab-panel">
+            <div class="card" style="margin-bottom:0.75rem;">
+              <div class="card-header">
+                <h3 class="card-title">Live Vehicle Positions</h3>
+                <select id="map-route-select" style="width:auto;">
+                  <option value="">All Routes</option>
+                </select>
+              </div>
+              <svg id="passenger-map" class="transit-map-svg" style="height:260px;"></svg>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Stop-by-Stop ETA Breakdown</h3>
+                <select id="bus-detail-select" style="width:auto;"></select>
+              </div>
+              <div id="stop-timeline-list"></div>
+            </div>
+          </section>
+
+          <!-- Tab: Schedules -->
+          <section id="ptab-schedules" class="tab-panel">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Planned Trip Timetables</h3>
+                <select id="sched-route-select" style="width:auto;">
+                  <option value="">All Routes</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Trip</th>
+                      <th>Route / Bus</th>
+                      <th>Stop</th>
+                      <th>Arr / Dep</th>
+                    </tr>
+                  </thead>
+                  <tbody id="passenger-sched-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tab: Alerts -->
+          <section id="ptab-alerts" class="tab-panel">
+            <div id="passenger-alerts-list"></div>
+          </section>
+        </div>
+
+        <nav class="mobile-bottom-nav">
+          <button class="mobile-nav-item active" data-ptab="ptab-eta">Live ETA</button>
+          <button class="mobile-nav-item" data-ptab="ptab-map">Map &amp; Stops</button>
+          <button class="mobile-nav-item" data-ptab="ptab-schedules">Schedules</button>
+          <button class="mobile-nav-item" data-ptab="ptab-alerts">Alerts</button>
+        </nav>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/passenger.js"></script>
+</body>
+</html>

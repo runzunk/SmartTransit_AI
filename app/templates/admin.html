@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Web Dashboard — SmartTransit AI</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ST-AI</span>
+      <span>Admin Web Dashboard</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Overview</a>
+      <a class="nav-link" href="/passenger">Passenger App</a>
+      <a class="nav-link" href="/operator">Operator Portal</a>
+      <a class="nav-link active" href="/admin">Admin Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="adm-auth-gate" class="card" style="margin-bottom:1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div id="adm-auth-msg">
+          <strong>Administrator Authentication Required:</strong> Sign in with an <span class="mono">admin</span> account to manage users, RBAC permissions, system configuration, and AI model evaluation.
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="adm-demo-btn">Demo Login (admin1)</button>
+          <button class="btn btn-outline btn-sm" id="adm-logout-btn" style="display:none;">Sign Out</button>
+        </div>
+      </div>
+      <form id="adm-login-form" class="form-row" style="margin-top:0.75rem;">
+        <div><label>Username</label><input type="text" id="adm-user" value="admin1" required /></div>
+        <div><label>Password</label><input type="password" id="adm-pass" value="admin1234" required /></div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-success" type="submit">Sign In</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="adm-workspace" style="display:none;">
+      <section class="grid grid-4" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="kpi-label">Registered Users</div>
+          <div class="kpi-value" id="adm-kpi-users">-</div>
+          <div class="muted">Passengers, operators, admins</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Active Fleet / Routes</div>
+          <div class="kpi-value" id="adm-kpi-fleet">-</div>
+          <div class="muted" id="adm-kpi-stops">- stops</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">GTFS-RT Quality</div>
+          <div class="kpi-value" id="adm-kpi-gtfs">-</div>
+          <div class="muted">6-point validation pass</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Active AI Model</div>
+          <div class="kpi-value" style="font-size:1.25rem;" id="adm-kpi-model">-</div>
+          <div class="muted" id="adm-kpi-preds">- predictions logged</div>
+        </div>
+      </section>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-atab="atab-eval">AI Evaluation &amp; Baselines</button>
+        <button class="tab-btn" data-atab="atab-users">Users &amp; RBAC</button>
+        <button class="tab-btn" data-atab="atab-monitoring">Activity &amp; GTFS Validation</button>
+        <button class="tab-btn" data-atab="atab-config">Application Config</button>
+      </div>
+
+      <!-- Tab 1: AI Evaluation -->
+      <section id="atab-eval" class="tab-panel active">
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Chronological Evaluation Protocol (Sec. 7.4 &amp; 9.3)</h2>
+              <div class="muted" id="eval-window-info">Loading split summary...</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="rerun-eval-btn">Re-run Chronological Evaluation</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Type</th>
+                  <th>Val MAE</th>
+                  <th>Test MAE (Eq. 5)</th>
+                  <th>Test RMSE (Eq. 6)</th>
+                  <th>Test MAPE (Eq. 7)</th>
+                  <th style="min-width:160px;">Error Bar (Lower = Better)</th>
+                </tr>
+              </thead>
+              <tbody id="eval-comparison-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Missing Data &amp; Delayed Feed Stress Tests</h3>
+            <div id="eval-stress-body"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Per-Route Test Performance</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Route</th><th>N</th><th>MAE</th><th>RMSE</th></tr></thead>
+                <tbody id="eval-route-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Feature Importances (Table II)</h3>
+            <div id="eval-feat-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Users & RBAC -->
+      <section id="atab-users" class="tab-panel">
+        <div class="grid grid-2" style="margin-bottom:1rem;">
+          <form id="adm-create-user-form" class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Create User / Operator Account</h3>
+            <div class="form-row">
+              <div><label>Full Name</label><input id="au-name" required /></div>
+              <div><label>Username</label><input id="au-user" required /></div>
+            </div>
+            <div class="form-row">
+              <div><label>Email</label><input type="email" id="au-email" required /></div>
+              <div><label>Password</label><input type="password" id="au-pass" minlength="6" required /></div>
+            </div>
+            <label>Role</label>
+            <select id="au-role">
+              <option value="passenger">Passenger</option>
+              <option value="operator">Transport Operator</option>
+              <option value="admin">Administrator</option>
+            </select>
+            <button class="btn btn-primary btn-sm" style="margin-top:0.75rem;" type="submit">Create Account</button>
+          </form>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Role &amp; Permission Matrix</h3>
+            <div id="adm-roles-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:0.75rem;">Platform Users</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="adm-users-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Activity & GTFS Validation -->
+      <section id="atab-monitoring" class="tab-panel">
+        <div class="grid grid-2" style="margin-bottom:1rem;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">GTFS-Realtime 6-Point Data Validation (Sec. 6.5)</h3>
+              <button class="btn btn-outline btn-sm" onclick="loadAdminData()">Re-check</button>
+            </div>
+            <div id="adm-gtfs-checks"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">System Activity Monitor</h3>
+              <span class="badge badge-info">Audit Log</span>
+            </div>
+            <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+              <table>
+                <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th></tr></thead>
+                <tbody id="adm-activity-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Application Config -->
+      <section id="atab-config" class="tab-panel">
+        <form id="adm-config-form" class="card" style="max-width:720px;">
+          <h3 class="card-title" style="margin-bottom:0.75rem;">Operational &amp; AI Threshold Configuration</h3>
+          <div class="form-row">
+            <div>
+              <label>Active ML Model</label>
+              <select id="cfg-model">
+                <option value="GradientBoosting">GradientBoosting</option>
+                <option value="RandomForest">RandomForest</option>
+                <option value="LinearRegression">LinearRegression</option>
+              </select>
+            </div>
+            <div>
+              <label>Min Confidence for AI (Fallback Threshold)</label>
+              <input type="number" step="0.05" min="0.1" max="0.99" id="cfg-conf" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>On-Time Threshold (seconds)</label>
+              <input type="number" id="cfg-ontime" />
+            </div>
+            <div>
+              <label>Slightly Delayed Max (seconds)</label>
+              <input type="number" id="cfg-slight" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>GTFS-RT Max Freshness Age (seconds)</label>
+              <input type="number" id="cfg-fresh" />
+            </div>
+            <div>
+              <label>Live Bus Simulator</label>
+              <select id="cfg-sim">
+                <option value="true">Enabled</option>
+                <option value="false">Paused</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Save Configuration</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

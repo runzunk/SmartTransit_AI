@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transport Operator Web Portal — SmartTransit AI</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ST-AI</span>
+      <span>Transport Operator Web Portal</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Overview</a>
+      <a class="nav-link" href="/passenger">Passenger App</a>
+      <a class="nav-link active" href="/operator">Operator Portal</a>
+      <a class="nav-link" href="/admin">Admin Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="op-auth-gate" class="card" style="margin-bottom:1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div id="op-auth-msg">
+          <strong>Operator Authentication Required:</strong> Sign in with an <span class="mono">operator</span> or <span class="mono">admin</span> account to manage fleet, routes, stops, schedules, and reports.
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="op-demo-btn">Demo Login (operator1)</button>
+          <button class="btn btn-outline btn-sm" id="op-logout-btn" style="display:none;">Sign Out</button>
+        </div>
+      </div>
+      <form id="op-login-form" class="form-row" style="margin-top:0.75rem;">
+        <div><label>Username</label><input type="text" id="op-user" value="operator1" required /></div>
+        <div><label>Password</label><input type="password" id="op-pass" value="oper1234" required /></div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-success" type="submit">Sign In</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="op-workspace" style="display:none;">
+      <!-- KPI Strip -->
+      <section class="grid grid-4" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="kpi-label">Total Fleet</div>
+          <div class="kpi-value" id="op-kpi-fleet">-</div>
+          <div class="muted">Active &amp; tracked buses</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">On-Time Rate</div>
+          <div class="kpi-value" id="op-kpi-ontime">-</div>
+          <div class="muted" id="op-kpi-delay-split">Loading...</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">GPS Feed Health</div>
+          <div class="kpi-value" id="op-kpi-gps">-</div>
+          <div class="muted">GTFS-Realtime validation</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Service Alerts</div>
+          <div class="kpi-value" id="op-kpi-alerts">-</div>
+          <div class="muted">Active passenger notices</div>
+        </div>
+      </section>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-otab="otab-ops">Live Operations &amp; ETA</button>
+        <button class="tab-btn" data-otab="otab-fleet">Bus, Route &amp; Stop Management</button>
+        <button class="tab-btn" data-otab="otab-sched">Schedule Management</button>
+        <button class="tab-btn" data-otab="otab-reports">Operational Reports &amp; Alerts</button>
+      </div>
+
+      <!-- Tab 1: Live Operations & ETA -->
+      <section id="otab-ops" class="tab-panel active">
+        <div class="grid grid-2" style="margin-bottom:1rem;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Live Fleet Map</h2>
+              <div style="display:flex; gap:0.4rem;">
+                <button class="btn btn-primary btn-sm" onclick="simAction('tick')">Advance Sim (+1 Step)</button>
+                <button class="btn btn-outline btn-sm" onclick="simAction('reset')">Reset Fleet</button>
+              </div>
+            </div>
+            <svg id="op-map" class="transit-map-svg" style="height:290px;"></svg>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">AI Delay &amp; ETA Monitor</h2>
+              <span class="badge badge-info">Real-Time Eq. 3 &amp; 4</span>
+            </div>
+            <div class="table-wrap" style="max-height:290px; overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bus / Route</th>
+                    <th>Next Stop</th>
+                    <th>ETA</th>
+                    <th>Delay Status</th>
+                    <th>Conf.</th>
+                  </tr>
+                </thead>
+                <tbody id="op-eta-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Operational Telemetry &amp; Condition Simulation</h2>
+            <span class="muted">Test traffic, weather, and GPS fault fallback (Sec. 6.5 &amp; 7.5)</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bus</th>
+                  <th>Route</th>
+                  <th>Speed</th>
+                  <th>Traffic / Weather</th>
+                  <th>GPS Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="op-telemetry-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Bus, Route & Stop Management -->
+      <section id="otab-fleet" class="tab-panel">
+        <div class="grid grid-3" style="margin-bottom:1rem;">
+          <form id="create-bus-form" class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Add Bus</h3>
+            <label>Bus Number</label><input id="new-bus-num" placeholder="ST-501A" required />
+            <label style="margin-top:0.4rem;">Registration Plate</label><input id="new-bus-plate" placeholder="MH-14-ST-5011" required />
+            <label style="margin-top:0.4rem;">Assigned Route</label><select id="new-bus-route"></select>
+            <label style="margin-top:0.4rem;">Capacity</label><input id="new-bus-cap" type="number" value="48" min="10" max="120" />
+            <button class="btn btn-primary btn-sm" style="margin-top:0.75rem;" type="submit">Create Bus</button>
+          </form>
+
+          <form id="create-route-form" class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Add Route</h3>
+            <label>Route Code</label><input id="new-route-code" placeholder="R509" required />
+            <label style="margin-top:0.4rem;">Route Name</label><input id="new-route-name" placeholder="Bhosari - Chakan Express" required />
+            <div class="form-row" style="margin-top:0.4rem;">
+              <div><label>Origin</label><input id="new-route-orig" required /></div>
+              <div><label>Destination</label><input id="new-route-dest" required /></div>
+            </div>
+            <label>Distance (km)</label><input id="new-route-dist" type="number" step="0.1" value="18.5" required />
+            <button class="btn btn-primary btn-sm" style="margin-top:0.75rem;" type="submit">Create Route</button>
+          </form>
+
+          <form id="create-stop-form" class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Add Stop</h3>
+            <label>Route</label><select id="new-stop-route"></select>
+            <div class="form-row" style="margin-top:0.4rem;">
+              <div><label>Stop Code</label><input id="new-stop-code" placeholder="STP-01" required /></div>
+              <div><label>Seq #</label><input id="new-stop-seq" type="number" min="1" value="6" required /></div>
+            </div>
+            <label>Stop Name</label><input id="new-stop-name" placeholder="Midc Gate" required />
+            <div class="form-row" style="margin-top:0.4rem;">
+              <div><label>Lat</label><input id="new-stop-lat" type="number" step="0.0001" value="18.6200" required /></div>
+              <div><label>Lon</label><input id="new-stop-lon" type="number" step="0.0001" value="73.8100" required /></div>
+            </div>
+            <label>Dist from Start (km)</label><input id="new-stop-dist" type="number" step="0.1" value="22.0" required />
+            <button class="btn btn-primary btn-sm" style="margin-top:0.75rem;" type="submit">Create Stop</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:0.75rem;">Registered Routes &amp; Stops</h3>
+          <div id="op-routes-list" class="grid grid-2"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Schedule Management -->
+      <section id="otab-sched" class="tab-panel">
+        <div class="card" style="margin-bottom:1rem;">
+          <h3 class="card-title" style="margin-bottom:0.75rem;">Add Schedule Stop Timing</h3>
+          <form id="create-sched-form" class="form-row">
+            <div><label>Trip ID</label><input id="new-sch-trip" placeholder="TRIP-101-03" required /></div>
+            <div><label>Route</label><select id="new-sch-route"></select></div>
+            <div><label>Bus</label><select id="new-sch-bus"></select></div>
+            <div><label>Stop</label><select id="new-sch-stop"></select></div>
+            <div><label>Arrival (HH:MM:SS)</label><input id="new-sch-arr" value="09:30:00" required /></div>
+            <div><label>Departure (HH:MM:SS)</label><input id="new-sch-dep" value="09:31:00" required /></div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-primary btn-sm" type="submit">Add Timing</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:0.75rem;">Trip Schedules</h3>
+          <div class="table-wrap" style="max-height:380px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr><th>Trip ID</th><th>Route</th><th>Bus</th><th>Stop</th><th>Arrival</th><th>Departure</th><th>Action</th></tr>
+              </thead>
+              <tbody id="op-sched-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Reports & Alerts -->
+      <section id="otab-reports" class="tab-panel">
+        <div class="grid grid-2" style="margin-bottom:1rem;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Route Performance Report</h3>
+              <button class="btn btn-success btn-sm" id="export-csv-btn">Export CSV Report</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Route</th><th>Buses</th><th>On-Time</th><th>Avg Delay</th><th>Avg Speed</th></tr>
+                </thead>
+                <tbody id="op-route-report-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:0.75rem;">Publish Passenger Notification</h3>
+            <form id="create-notif-form">
+              <label>Target Route (Optional)</label><select id="notif-route"></select>
+              <label style="margin-top:0.4rem;">Severity</label>
+              <select id="notif-sev">
+                <option value="info">Info</option>
+                <option value="warning">Warning</option>
+                <option value="alert">Delay Alert</option>
+              </select>
+              <label style="margin-top:0.4rem;">Title</label><input id="notif-title" placeholder="Traffic diversion near Shivajinagar" required />
+              <label style="margin-top:0.4rem;">Message</label><textarea id="notif-msg" rows="2" required></textarea>
+              <button class="btn btn-primary btn-sm" style="margin-top:0.65rem;" type="submit">Publish Alert</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/operator.js"></script>
+</body>
+</html>
