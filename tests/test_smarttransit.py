@@ -186,6 +186,22 @@ class SmartTransitIntegrationTests(unittest.TestCase):
             methods["Scheduled Timetable (Baseline 1)"]["mae_sec"],
         )
 
+    def test_05_flutter_web_cors_preflight(self):
+        response = self.http.options(
+            f"{self.base_url}/api/routes",
+            headers={
+                "Origin": "http://localhost:5000",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+            timeout=5,
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(
+            response.headers.get("access-control-allow-origin"),
+            "http://localhost:5000",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -319,19 +319,27 @@ class SmartTransitPredictor:
         target_stop: Stop,
         model_override: Optional[str] = None,
         persist: bool = True,
+        runtime_config: Optional[Dict[str, Any]] = None,
+        route: Optional[Route] = None,
+        route_stops: Optional[List[Stop]] = None,
+        schedule_cache: Optional[Dict[Tuple[Optional[str], int], Schedule]] = None,
+        commit: bool = True,
     ) -> Dict[str, Any]:
         """Compute segment-based ETA (Eq. 3), Delay (Eq. 4), confidence, and fallback."""
         self.ensure_loaded(db)
-        cfg = get_runtime_config(db)
+        cfg = runtime_config if runtime_config is not None else get_runtime_config(db)
         now = datetime.now(timezone.utc)
 
-        route = db.query(Route).filter(Route.id == bus.current_route_id).first()
-        stops = (
-            db.query(Stop)
-            .filter(Stop.route_id == bus.current_route_id)
-            .order_by(Stop.sequence_order.asc())
-            .all()
-        )
+        if route is None:
+            route = db.query(Route).filter(Route.id == bus.current_route_id).first()
+        stops = route_stops
+        if stops is None:
+            stops = (
+                db.query(Stop)
+                .filter(Stop.route_id == bus.current_route_id)
+                .order_by(Stop.sequence_order.asc())
+                .all()
+            )
         if not route or not stops:
             raise ValueError("Bus is not assigned to a valid route with stops.")
 
@@ -353,11 +361,17 @@ class SmartTransitPredictor:
             remaining_dist_km = max(0.2, (total_len - current_dist_km) + target_stop.distance_from_start_km)
 
         # Look up planned schedule for this trip & stop
-        sched_row = (
-            db.query(Schedule)
-            .filter(Schedule.trip_id == bus.active_trip_id, Schedule.stop_id == target_stop.id)
-            .first()
-        )
+        if schedule_cache is None:
+            sched_row = (
+                db.query(Schedule)
+                .filter(
+                    Schedule.trip_id == bus.active_trip_id,
+                    Schedule.stop_id == target_stop.id,
+                )
+                .first()
+            )
+        else:
+            sched_row = schedule_cache.get((bus.active_trip_id, target_stop.id))
         if sched_row:
             scheduled_arrival_dt = self._parse_scheduled_dt(sched_row.scheduled_arrival, now)
         else:
@@ -500,7 +514,8 @@ class SmartTransitPredictor:
                 fallback_to_schedule=fallback_to_schedule,
             )
             db.add(rec)
-            db.commit()
+            if commit:
+                db.commit()
 
         return {
             "bus_id": bus.id,

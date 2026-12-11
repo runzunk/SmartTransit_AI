@@ -1,13 +1,13 @@
 """AI ETA & Delay Prediction Endpoints (/api/predictions/eta, /api/predictions/delay)."""
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Bus, Prediction, Stop
+from app.models import Bus, Prediction, Route, Schedule, Stop
 from app.schemas import DelayPredictionOut, ETAPredictionOut
-from app.services.ai_predictor import predictor
+from app.services.ai_predictor import get_runtime_config, predictor
 
 router = APIRouter(prefix="/api/predictions", tags=["AI Predictions"])
 
@@ -31,16 +31,38 @@ def predict_eta(
     if not buses:
         return []
 
+    route_ids = {bus.current_route_id for bus in buses if bus.current_route_id}
+    routes = (
+        db.query(Route).filter(Route.id.in_(route_ids)).all() if route_ids else []
+    )
+    routes_by_id = {route.id: route for route in routes}
+
+    stops_by_route: Dict[int, List[Stop]] = {}
+    if route_ids:
+        for stop in (
+            db.query(Stop)
+            .filter(Stop.route_id.in_(route_ids))
+            .order_by(Stop.route_id.asc(), Stop.sequence_order.asc())
+            .all()
+        ):
+            stops_by_route.setdefault(stop.route_id, []).append(stop)
+
+    trip_ids = {bus.active_trip_id for bus in buses if bus.active_trip_id}
+    schedule_cache: Dict[Tuple[Optional[str], int], Schedule] = {}
+    if trip_ids:
+        schedule_cache = {
+            (schedule.trip_id, schedule.stop_id): schedule
+            for schedule in db.query(Schedule)
+            .filter(Schedule.trip_id.in_(trip_ids))
+            .all()
+        }
+    runtime_config = get_runtime_config(db)
+
     results: List[ETAPredictionOut] = []
     for bus in buses:
         if not bus.current_route_id:
             continue
-        stops = (
-            db.query(Stop)
-            .filter(Stop.route_id == bus.current_route_id)
-            .order_by(Stop.sequence_order.asc())
-            .all()
-        )
+        stops = stops_by_route.get(bus.current_route_id, [])
         if not stops:
             continue
 
@@ -53,8 +75,21 @@ def predict_eta(
             next_seq = min(bus.current_stop_seq + 1, stops[-1].sequence_order)
             target = next((s for s in stops if s.sequence_order == next_seq), stops[-1])
 
-        pred = predictor.predict_stop_eta(db, bus, target, model_override=model, persist=persist)
+        pred = predictor.predict_stop_eta(
+            db,
+            bus,
+            target,
+            model_override=model,
+            persist=persist,
+            runtime_config=runtime_config,
+            route=routes_by_id.get(bus.current_route_id),
+            route_stops=stops,
+            schedule_cache=schedule_cache,
+            commit=False,
+        )
         results.append(ETAPredictionOut(**pred))
+    if persist and results:
+        db.commit()
     return results
 
 

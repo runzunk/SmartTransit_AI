@@ -1,9 +1,11 @@
 """FastAPI entry point for SmartTransit AI platform."""
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -59,6 +61,20 @@ app = FastAPI(
     description="Intelligent Public Bus Transportation Platform Using Arrival-Time and Delay Prediction",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("SMARTTRANSIT_CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
